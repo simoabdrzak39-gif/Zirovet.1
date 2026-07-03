@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Tarkou's Snack & Pizzeria | العرائش</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'cairo': ['Cairo', 'sans-serif'] },
+                    colors: {
+                        'accent': '#E28743',
+                        'gold': '#D4AF37',
+                        'dark': '#09090b',
+                        'card': 'rgba(255,255,255,0.04)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --accent: #E28743;
+            --gold: #D4AF37;
+            --dark-bg: #09090b;
+            --card-bg: rgba(24, 24, 27, 0.6);
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+        }
+        * {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+        html { scroll-behavior: smooth; overscroll-behavior: none; }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding-bottom: 120px; /* مساحة إضافية مريحة لشريط السلة السفلي */
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 24px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .glass-card:active { transform: scale(0.98); border-color: rgba(226, 135, 67, 0.3); }
+        .btn-accent {
+            background: linear-gradient(135deg, #E28743 0%, #D4742F 50%, #C56520 100%);
+            color: #fff;
+            border-radius: 14px;
+            font-weight: 700;
+            box-shadow: 0 4px 16px rgba(226, 135, 67, 0.25);
+        }
+        .btn-accent:active { transform: scale(0.95); }
+        .cat-pill {
+            padding: 10px 24px;
+            border-radius: 50px;
+            background: rgba(24, 24, 27, 0.5);
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            color: #a1a1aa;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .cat-pill.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+            box-shadow: 0 4px 20px rgba(226, 135, 67, 0.35);
+        }
+        
+        /* تأثيرات شريط السلة الثابت في الأسفل */
+        #cartBar {
+            position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 50;
+            background: rgba(20, 20, 24, 0.92); backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(226, 135, 67, 0.2); border-radius: 20px; padding: 14px 18px;
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+            transition: all 0.3s ease-in-out;
+        }
+        
+        /* نافذة مراجعة الطلب السفلي (Bottom Sheet) */
+        #cartPanel {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 101;
+            background: rgba(15, 15, 18, 0.98); backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border-radius: 28px 28px 0 0; max-height: 85vh;
+            transform: translateY(105%); transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 -15px 40px rgba(0, 0, 0, 0.8);
+        }
+        #cartPanel.open { transform: translateY(0); }
+        #cartOverlay { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.75); opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(4px); }
+        #cartOverlay.open { opacity: 1; pointer-events: auto; }
+        
+        .qty-btn { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.15); color: #fff; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.03); font-weight: bold; }
+        .qty-btn:active { background: var(--accent); border-color: var(--accent); }
+        .cart-input { background: rgba(255, 255, 255, 0.03); border: 1.5px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 14px; color: #fff; width: 100%; transition: all 0.2s; }
+        .cart-input:focus { border-color: var(--accent); bg: rgba(226, 135, 67, 0.05); outline: none; }
+        
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-120px); z-index: 200; background: rgba(24, 24, 27, 0.95); border: 1px solid var(--accent); border-radius: 50px; padding: 12px 28px; color: #fff; font-weight: bold; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body class="font-cairo antialiased">
+
+    <div id="toast" class="toast">✓ تمت الإضافة إلى السلة</div>
+
+    <!-- HERO HEADER -->
+    <header class="relative bg-dark border-b border-white/5 pt-6 pb-4">
+        <div class="max-w-lg mx-auto px-4 text-center">
+            <div class="w-20 h-20 mx-auto mb-3 rounded-full bg-gradient-to-tr from-accent to-gold p-[2px] shadow-xl shadow-accent/10">
+                <div class="w-full h-full bg-dark rounded-full flex items-center justify-center text-3xl">
+                    🍕
+                </div>
+            </div>
+            <h1 class="text-2xl font-black text-white tracking-tight">Tarkou's Snack</h1>
+            <p class="text-xs text-zinc-400 mt-1 font-medium tracking-wide">"حيث تلتقي فخامة المذاق السريع بشغف الجودة"</p>
+            <div class="flex items-center justify-center gap-4 mt-3 text-xs text-zinc-500">
+                <span class="flex items-center gap-1">📍 لاراش · العرائش</span>
+                <span class="text-zinc-700">•</span>
+                <span class="text-emerald-500 font-semibold flex items-center gap-1">● مفتوح الآن</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- CATEGORY TABS -->
+    <nav class="sticky top-0 z-30 bg-dark/90 backdrop-blur-xl border-b border-white/5 py-4">
+        <div class="max-w-lg mx-auto px-4 flex gap-2 overflow-x-auto pb-1" id="categoryTabs">
+            <button class="cat-pill active font-bold text-sm" data-category="all">🍽️ القائمة كاملة</button>
+            <button class="cat-pill font-bold text-sm" data-category="tacos">🌮 طاكوس فخم</button>
+            <button class="cat-pill font-bold text-sm" data-category="sandwich">🥪 سندويش وبانوزو</button>
+            <button class="cat-pill font-bold text-sm" data-category="extras">🍟 مقبلات وإضافات</button>
+        </div>
+    </nav>
+
+    <!-- MENU GRID -->
+    <main class="max-w-lg mx-auto px-4 pt-4 pb-8 space-y-4" id="menuGrid">
+        <!-- يتم التحميل ديناميكياً من الجافاسكريبت مع الحفاظ التام على الصور والطلبات -->
+    </main>
+
+    <!-- نظام السلة السفلي الثابت المحسن (BOTTOM CART BAR) -->
+    <div id="cartBar" class="hidden flex items-center justify-between cursor-pointer" onclick="openCart()">
+        <div class="flex items-center gap-3">
+            <div class="relative bg-accent/20 p-2.5 rounded-xl">
+                <span class="text-xl">🛒</span>
+                <span id="cartBarCount" class="absolute -top-1.5 -right-1.5 bg-accent text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
+            </div>
+            <div>
+                <p class="text-sm font-bold text-white">تفاصيل طلبيتك</p>
+                <p class="text-xs text-zinc-400" id="cartBarItemLabel">0 وجبات مختارة</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="cartBarTotal" class="text-lg font-black text-gold">0.00 DH</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="text-zinc-400"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </div>
+    </div>
+
+    <!-- نافذة مراجعة وإرسال الطلب (CART OVERLAY & PANEL) -->
+    <div id="cartOverlay"></div>
+    <div id="cartPanel">
+        <div class="w-12 h-1.5 bg-zinc-700 rounded-full mx-auto my-3"></div>
+        <div class="flex items-center justify-between px-5 pb-3">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">🛒 مراجعة السلة</h2>
+            <button onclick="clearCart(); closeCart();" class="text-xs text-red-400 font-bold bg-red-500/10 border border-red-500/20 px-3 py-1.5 rounded-xl transition-colors active:bg-red-500/20">مسح السلة</button>
+        </div>
+        
+        <!-- قائمة الوجبات المضافة -->
+        <div id="cartItemsList" class="overflow-y-auto px-5 py-2 space-y-3 max-h-[35vh]">
+            <div id="cartEmptyState" class="text-center py-8 text-zinc-500">
+                <p class="text-sm font-bold">السلة فارغة حالياً</p>
+            </div>
+        </div>
+        
+        <!-- معلومات الزبون وتأكيد الطلب الفوري عبر الوتساب -->
+        <div class="px-5 py-4 border-t border-white/5 space-y-4 bg-zinc-950/50">
+            <div class="space-y-2">
+                <input type="text" id="cartPhone" class="cart-input text-right" placeholder="📱 رقم الهاتف الخاص بك للتواصل" inputmode="tel">
+                <input type="text" id="cartAddress" class="cart-input text-right" placeholder="📍 عنوان التوصيل الكامل (العرائش)">
+            </div>
+            <div class="flex items-center justify-between pt-1">
+                <span class="text-sm text-zinc-400 font-bold">المجموع الإجمالي لطلبك:</span>
+                <span id="cartPanelTotal" class="text-2xl font-black text-gold">0.00 DH</span>
+            </div>
+            
+            <!-- زر الإرسال المباشر والربط مع الوتساب المطور -->
+            <button onclick="checkoutWhatsApp()" class="btn-accent w-full py-4 font-black flex items-center justify-center gap-2 text-base shadow-xl transition-all">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" class="inline-block"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                تأكيد وإرسال الطلب عبر الواتساب
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // المحافظة الكاملة على مصفوفة البيانات والصور والطلبات كما هي
+            const menuData = [
+                { id: 'tacos-1', category: 'tacos', img: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=300&q=80', nameAr: 'تشيكن طاكوس سبريم', nameFr: 'Chicken Tacos Supreme', componentsAr: 'دجاج متبل بخلطة تاركو السرية، جبن ذائب، فريت مقرمش، صوص ألجيريان', price: 30, featured: true },
+                { id: 'tacos-2', category: 'tacos', img: 'https://images.unsplash.com/photo-1624462966581-bc6d768cbce5?auto=format&fit=crop&w=300&q=80', nameAr: 'طاكوس لحم مفروم ملكي', nameFr: 'Tacos Viande Hachée', componentsAr: 'لحم مفروم طازج مشوي، بطاطس ذهبية، صلصة الجبن الغنية', price: 35 },
+                { id: 'tacos-3', category: 'tacos', img: 'https://images.unsplash.com/photo-1599974579688-8dbdd335c77f?auto=format&fit=crop&w=300&q=80', nameAr: 'طاكوس ميكست فاخر', nameFr: 'Tacos Mixte Premium', componentsAr: 'مزيج فاخر من الدجاج واللحم المفروم مع طبقات الجبن والصلصات الغنية', price: 40, featured: true },
+                { id: 'tacos-4', category: 'tacos', img: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=300&q=80', nameAr: 'طاكوس تشيكن 4/4 العملاق', nameFr: 'Tacos Chicken 4/4 XL', componentsAr: '4 طبقات من خبز التورتيلا المحشو بالدجاج المزدوج والصلصات لعشاق الحجم الضخم', price: 80, badge: 'XL' },
+                { id: 'sandwich-1', category: 'sandwich', img: 'https://images.unsplash.com/photo-1509722747041-616f39b57569?auto=format&fit=crop&w=300&q=80', nameAr: 'سندويش كلاسيك بارد', nameFr: 'Sandwich Froid Classique', componentsAr: 'تونة فاخرة، بيض مسلوق، سلطة خضروات منعشة، زيتون وزيت زيتون', price: 15 },
+                { id: 'sandwich-5', category: 'sandwich', img: 'https://images.unsplash.com/photo-1521390188846-e2a3a97453a0?auto=format&fit=crop&w=300&q=80', nameAr: 'بانوزو دجاج إيطالي', nameFr: 'Chicken Panozzo Extra', componentsAr: 'خبز البانوزو الساخن، فيليه دجاج، جبن موزاريلا، شرائح طماطم وخس طازج', price: 35, featured: true },
+                { id: 'sandwich-6', category: 'sandwich', img: 'https://images.unsplash.com/photo-1610614819513-58e34989848b?auto=format&fit=crop&w=300&q=80', nameAr: 'بانوزو كريسبي المقرمش', nameFr: 'Chicken Crispy Panozzo', componentsAr: 'دجاج كريسبي مقرمش فائق الجودة، صوص سبيشيل، بصل مكرمل وفرانش فريت', price: 40 },
+                { id: 'extras-2', category: 'extras', img: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=300&q=80', nameAr: 'بطاطس مقلية ذهبية', nameFr: 'Frites Dorées', componentsAr: 'أصابع بطاطس طازجة ومقرمشة مع تتبيلة خفيفة', price: 5 }
+            ];
+
+            let cart = {}; // لتخزين الحالات الديناميكية { itemId: quantity }
+
+            function showToast(msg) {
+                const toast = document.getElementById('toast');
+                toast.textContent = msg;
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2000);
+            }
+
+            // إدخال الوجبات في السلة وزيادة العداد
+            function addToCart(id) {
+                cart[id] = (cart[id] || 0) + 1;
+                updateCartUI();
+                const item = menuData.find(m => m.id === id);
+                if(item) showToast(`✓ تم إضافة ${item.nameAr} إلى السلة`);
+            }
+
+            window.decrementQty = function(id) {
+                if (cart[id] > 1) cart[id]--;
+                else delete cart[id];
+                updateCartUI();
+            };
+
+            window.incrementQty = function(id) {
+                cart[id] = (cart[id] || 0) + 1;
+                updateCartUI();
+            };
+
+            window.removeFromCart = function(id) {
+                delete cart[id];
+                updateCartUI();
+            };
+
+            window.clearCart = function() { cart = {}; updateCartUI(); };
+
+            // تحديث واجهة المستخدم البرمجية بشكل ديناميكي كامل
+            function updateCartUI() {
+                const cartItems = Object.entries(cart).map(([id, qty]) => {
+                    const item = menuData.find(m => m.id === id);
+                    return item ? { ...item, quantity: qty, total: item.price * qty } : null;
+                }).filter(Boolean);
+
+                const count = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+                const total = cartItems.reduce((sum, item) => sum + item.total, 0);
+
+                // إظهار أو إخفاء بار السلة السفلي بمرونة
+                document.getElementById('cartBar').classList.toggle('hidden', count === 0);
+                document.getElementById('cartBarCount').textContent = count;
+                document.getElementById('cartBarTotal').textContent = total.toFixed(2) + ' DH';
+                document.getElementById('cartPanelTotal').textContent = total.toFixed(2) + ' DH';
+                document.getElementById('cartBarItemLabel').textContent = `${count} وجبات مختارة`;
+
+                const listContainer = document.getElementById('cartItemsList');
+                if(count === 0) {
+                    listContainer.innerHTML = '<div id="cartEmptyState" class="text-center py-8 text-zinc-500"><p class="text-sm font-bold">السلة فارغة حالياً</p></div>';
+                } else {
+                    listContainer.innerHTML = cartItems.map(item => `
+                        <div class="flex items-center justify-between bg-white/5 p-3 rounded-2xl border border-white/5">
+                            <div class="flex-1 min-w-0 pr-2">
+                                <p class="text-sm font-bold text-white truncate">${item.nameAr}</p>
+                                <p class="text-xs text-gold font-bold">${item.total.toFixed(2)} DH</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button class="w-8 h-8 rounded-full bg-zinc-800 text-white font-bold" onclick="decrementQty('${item.id}')">-</button>
+                                <span class="text-sm font-bold text-white w-5 text-center">${item.quantity}</span>
+                                <button class="w-8 h-8 rounded-full bg-accent/20 text-accent font-bold" onclick="incrementQty('${item.id}')">+</button>
+                                <button class="text-red-400 text-xs px-2" onclick="removeFromCart('${item.id}')">✕</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                renderMenu(document.querySelector('.cat-pill.active').getAttribute('data-category'));
+            }
+
+            window.openCart = function() {
+                document.getElementById('cartOverlay').classList.add('open');
+                document.getElementById('cartPanel').classList.add('open');
+                document.body.style.overflow = 'hidden'; // منع السكرول عند الفتح
+            };
+
+            window.closeCart = function() {
+                document.getElementById('cartOverlay').classList.remove('open');
+                document.getElementById('cartPanel').classList.remove('open');
+                document.body.style.overflow = '';
+            };
+
+            document.getElementById('cartOverlay').addEventListener('click', closeCart);
+
+            // إرسال الطلبات إلى الوتساب بشكل منسق واحترافي جداً
+            window.checkoutWhatsApp = function() {
+                const cartItems = Object.entries(cart).map(([id, qty]) => {
+                    const item = menuData.find(m => m.id === id);
+                    return item ? `▪️ ${item.nameAr} × ${qty} (${(item.price * qty).toFixed(2)} DH)` : '';
+                }).filter(Boolean);
+
+                if(cartItems.length === 0) return;
+
+                const phone = document.getElementById('cartPhone').value.trim() || 'غير محدد';
+                const address = document.getElementById('cartAddress').value.trim() || 'غير محدد';
+                const total = Object.entries(cart).reduce((sum, [id, qty]) => sum + (menuData.find(m => m.id === id)?.price || 0) * qty, 0);
+
+                let text = `مرحباً Tarkou's Snack ✨\nأود تقديم طلب جديد من الموقع:\n`;
+                text += `━━━━━━━━━━━━━━━━\n${cartItems.join('\n')}\n━━━━━━━━━━━━━━━━\n`;
+                text += `💰 المجموع الكلي: ${total.toFixed(2)} DH\n\n`;
+                text += `📱 رقم زبون: ${phone}\n📍 العنوان: ${address}\n`;
+                text += `━━━━━━━━━━━━━━━━\nشكراً لكم واصنعوها بكل حب!`;
+
+                window.open(`https://wa.me/212643066018?text=${encodeURIComponent(text)}`, '_blank');
+                closeCart();
+                clearCart();
+            };
+
+            // بناء وعرض المنتجات مع الحفاظ الكامل على الهوية
+            function renderMenu(cat = 'all') {
+                const grid = document.getElementById('menuGrid');
+                const filtered = cat === 'all' ? menuData : menuData.filter(i => i.category === cat);
+
+                grid.innerHTML = filtered.map(item => {
+                    const qty = cart[item.id] || 0;
+                    return `
+                        <div class="glass-card p-3 flex flex-col sm:flex-row gap-4 items-center relative" onclick="addToCart('${item.id}')">
+                            ${item.badge ? `<span class="absolute top-2 left-2 bg-accent text-white text-[10px] font-black px-2.5 py-1 rounded-full z-10">${item.badge}</span>` : ''}
+                            ${item.featured && !item.badge ? `<span class="absolute top-2 left-2 bg-gradient-to-r from-amber-500 to-gold text-dark text-[10px] font-black px-2.5 py-1 rounded-full z-10">⭐ الأكثر طلباً</span>` : ''}
+                            ${qty > 0 ? `<span class="absolute top-2 right-2 bg-emerald-500 text-white text-[10px] font-bold w-6 h-6 rounded-full flex items-center justify-center">${qty}</span>` : ''}
+                            
+                            <!-- إطار الصور السينمائي المدمج -->
+                            <div class="w-full sm:w-24 h-32 sm:h-24 rounded-2xl overflow-hidden flex-shrink-0 relative bg-zinc-900 border border-white/5">
+                                <img src="${item.img}" alt="${item.nameAr}" class="w-full h-full object-cover object-center transform scale-105 hover:scale-100 transition-transform duration-500">
+                                <div class="absolute inset-0 bg-gradient-to-t from-dark via-transparent to-transparent opacity-60"></div>
+                            </div>
+
+                            <div class="flex-1 w-full text-right">
+                                <h3 class="font-extrabold text-white text-base leading-tight">${item.nameAr}</h3>
+                                <p class="text-[11px] text-zinc-400 font-medium">${item.nameFr}</p>
+                                <p class="text-[11px] text-zinc-500 leading-relaxed mt-1 line-clamp-2">${item.componentsAr}</p>
+                                <div class="flex items-center justify-between mt-2 pt-1 border-t border-white/5">
+                                    <span class="text-base font-black text-gold">${item.price.toFixed(2)} <span class="text-[10px] font-medium text-zinc-400">DH</span></span>
+                                    <button class="btn-accent text-xs px-4 py-1.5 font-bold rounded-xl" onclick="event.stopPropagation(); addToCart('${item.id}')">+ أضف للسلة</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('categoryTabs').addEventListener('click', (e) => {
+                const btn = e.target.closest('.cat-pill');
+                if(!btn) return;
+                document.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderMenu(btn.getAttribute('data-category'));
+            });
+
+            renderMenu('all');
+            window.addToCart = addToCart;
+        })();
+    </script>
+</body>
+</html>
